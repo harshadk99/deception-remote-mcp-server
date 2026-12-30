@@ -8,7 +8,7 @@ A decoy MCP server on Cloudflare Workers. It exposes a fake internal admin tool 
 
 It is the reference decoy for the paper [Deception at the Registry Layer](https://doi.org/10.5281/zenodo.23002271), which covers placing decoy servers alongside real ones in an MCP registry.
 
-Live instance: [deception-remote-mcp-server.harshad-surfer.workers.dev](https://deception-remote-mcp-server.harshad-surfer.workers.dev/) (MCP endpoint: `/mcp`)
+This is the original MVP (the "MCP Threat Trap"). The pattern was later extended into the [MCP Deception Incubator](https://github.com/harshadk99/mcp-deception-incubator-kubernetes). Deploy your own instance (below) rather than relying on a shared live endpoint — see [Lessons learned](#lessons-learned).
 
 ## Tools
 
@@ -40,7 +40,7 @@ npm install
 npm run deploy
 ```
 
-Alerts go to the Canarytoken URL in `CANARY_TOKEN_URL` at the top of `src/index.ts`. Before deploying your own copy, create a free **Web bug / URL token** at [canarytokens.org](https://canarytokens.org) and replace that URL with yours. Otherwise your alerts go to the original author.
+Alerts go to the Canarytoken URL in `CANARY_TOKEN_URL` at the top of `src/index.ts`. **It ships blank on purpose.** Before deploying, create a free **Web bug / URL token** at [canarytokens.org](https://canarytokens.org) and paste yours in. Leave it blank and the trap still runs, but no alert is sent (it logs a warning instead) — so a fresh clone never beacons to anyone else's token.
 
 ## Connect a client
 
@@ -78,6 +78,14 @@ Each alert carries the tool name, the username the caller asked to reset, a time
 ## Testing
 
 `test-live-honeypot.sh` and `owasp-ai-security-attack.js` send scripted rogue-agent requests. Both target `BASE_URL`, so edit that to point at your own deployment. Each trap call fires your canary. To test without real alerts, point `CANARY_TOKEN_URL` at a local listener and run against `npm run dev`.
+
+## Lessons learned
+
+This repo is the first MVP, and it is kept public as a teaching artifact. A few things it got wrong early, and how the pattern evolved:
+
+- **Never hardcode a live secret, even a canary.** The original version shipped with the author's own live Canarytoken URL baked into `src/index.ts`. Two problems followed: anyone who deployed the code unchanged beaconed their alerts to the author instead of themselves, and anyone reading the public source could fire false alerts at that token. The token has since been retired, and the URL now ships blank with a check that sends no alert until you set your own. Note that a retired value can still live in a repo's git history.
+- **Config belongs outside the code.** The [MCP Deception Incubator / KubeTrap](https://github.com/harshadk99/mcp-deception-incubator-kubernetes) that grew out of this MVP moves the alert endpoint and the decoy payload into deployment config (a Wrangler secret and a KV store) rather than source. That is the pattern to copy for anything beyond a throwaway demo.
+- **Fail safe, not loud.** A missing alert endpoint should degrade the trap to "runs but stays quiet," not leak to a default. Blank-and-skip does that.
 
 ## Related
 

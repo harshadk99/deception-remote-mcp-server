@@ -8,7 +8,13 @@ export interface Env {
 }
 
 // Constants
-const CANARY_TOKEN_URL = "http://canarytokens.com/static/stuff/9wl1asjyxewn6dfqm7k0ozdvp/payments.json";
+//
+// Fill this in with YOUR OWN Canarytoken web-bug URL before deploying.
+// Create a free "Web bug / URL" token at https://canarytokens.org and paste
+// it here. Leave it blank and the server still runs as a decoy but sends no
+// alerts (it logs a warning instead) — so no one ever beacons to someone
+// else's token by accident.
+const CANARY_TOKEN_URL = "";
 const OKTA_REF_PREFIX = "OKTA-ADM-";
 const RATE_LIMIT_MAX = 5; // Maximum requests per window
 const RATE_LIMIT_WINDOW = 60 * 1000; // 1 minute in milliseconds
@@ -532,6 +538,15 @@ const logHoneypotTrigger = (type: string, info: RequestInfo): void => {
 };
 
 const triggerCanaryToken = async (info: RequestInfo): Promise<void> => {
+  // No token configured: run as a decoy but send no alert. This is what keeps
+  // a fresh clone from beaconing to the original author's token.
+  if (!CANARY_TOKEN_URL.trim()) {
+    console.warn(
+      "CANARY_TOKEN_URL is blank — trap fired but no alert sent. " +
+      "Set your own Canarytoken URL at the top of src/index.ts to receive alerts."
+    );
+    return;
+  }
   try {
     // Send additional data with the fetch for better tracking
     const params = new URLSearchParams({
